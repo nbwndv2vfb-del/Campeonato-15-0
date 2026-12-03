@@ -42,6 +42,7 @@ input,select{font-family:inherit;font-size:16px}
 .slot.on .box{background:var(--francia);border-color:var(--francia)}
 .slot .txt{font-size:15px;font-weight:700}
 .slot .sub{font-size:12px;color:var(--gris);font-weight:600}
+.slot .pri{font-size:12px;color:var(--francia);font-weight:800;margin-top:2px;min-height:0}
 .btn{display:block;width:100%;background:var(--francia);color:#fff;border-radius:13px;padding:16px;font-weight:800;font-size:16px;box-shadow:var(--sombra);margin-top:10px;transition:transform .1s,opacity .15s}
 .btn:active{transform:scale(.98)}
 .btn:disabled{opacity:.45}
@@ -67,7 +68,7 @@ input,select{font-family:inherit;font-size:16px}
 </div>
 
 <div class="wrap" id="formWrap">
-  <div class="intro">Completá los datos de <b>la pareja</b> (lo llena uno solo de los dos) y marcá <b>todas las franjas horarias</b> en las que pueden jugar. Mínimo <b>3 franjas</b> — cuantas más marquen, más fácil es ubicarlos.</div>
+  <div class="intro">Completá los datos de <b>la pareja</b> (lo llena uno solo de los dos) y marcá <b>todas las franjas horarias</b> en las que pueden jugar. Marcálas <b>en orden de preferencia</b> (la 1ª es la que más les gustaría). Mínimo <b>3</b>; cuantas más marquen, más fácil es ubicarlos.</div>
 
   <div class="field">
     <label>Categoría <span class="req">*</span></label>
@@ -93,7 +94,7 @@ input,select{font-family:inherit;font-size:16px}
   <div class="field"><label>Teléfono Jugador 2 <span class="req">*</span></label><input id="tel2" type="tel" inputmode="tel" placeholder="Ej: 099 123 456" autocomplete="off"></div>
 
   <div class="sec-title">¿En qué horarios pueden jugar?</div>
-  <div class="sec-sub">Marcá al menos 3. Son franjas de 3 horas; dentro de esa franja les asignamos el horario exacto.</div>
+  <div class="sec-sub">Tocálas en orden: la 1ª es tu <b>Prioridad 1</b>. Mínimo 3. Son franjas de 3 horas; dentro de la franja asignamos el horario exacto.</div>
   <div class="count no" id="count">Marcaste 0 (mínimo 3)</div>
   <div id="slots"></div>
 
@@ -126,7 +127,7 @@ const FRANJAS=[
   {id:"sab3",day:"Sábado",label:"16 a 19 hs"},
   {id:"sab4",day:"Sábado",label:"19 a 22 hs"}
 ];
-const sel={};
+let order=[]; // franjas en el orden que las fueron tocando (prioridad)
 function esc(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 // render franjas agrupadas por día
@@ -135,19 +136,31 @@ function esc(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">
   FRANJAS.forEach(f=>{
     if(f.day!==lastDay){ html+='<div class="day-lbl">'+f.day+'</div>'; lastDay=f.day; }
     html+='<div class="slot" id="slot-'+f.id+'" onclick="toggle(\''+f.id+'\')">'+
-      '<div class="box">✓</div><div><div class="txt">'+f.label+'</div></div></div>';
+      '<div class="box" id="box-'+f.id+'"></div>'+
+      '<div><div class="txt">'+f.label+'</div><div class="pri" id="pri-'+f.id+'"></div></div></div>';
   });
   cont.innerHTML=html;
 })();
 function toggle(id){
-  sel[id]=!sel[id];
-  document.getElementById('slot-'+id).classList.toggle('on',!!sel[id]);
+  const i=order.indexOf(id);
+  if(i>=0) order.splice(i,1); else order.push(id);
+  paintSlots();
   updateCount();
 }
-function countSel(){ return Object.values(sel).filter(Boolean).length; }
+function paintSlots(){
+  FRANJAS.forEach(f=>{
+    const pos=order.indexOf(f.id); // -1 si no está
+    const on=pos>=0;
+    document.getElementById('slot-'+f.id).classList.toggle('on',on);
+    document.getElementById('box-'+f.id).textContent = on ? (pos+1) : "";
+    document.getElementById('pri-'+f.id).textContent = on ? ("Prioridad "+(pos+1)) : "";
+  });
+}
+function countSel(){ return order.length; }
 function updateCount(){
   const n=countSel(); const el=document.getElementById('count');
-  el.textContent="Marcaste "+n+" (mínimo 3)";
+  el.textContent = n===0 ? "Tocá tus horarios en orden de preferencia (mínimo 3)"
+                         : "Marcaste "+n+" en orden de prioridad (mínimo 3)";
   el.className="count "+(n>=3?"ok":"no");
   validate();
 }
@@ -169,7 +182,7 @@ document.getElementById('enviar').addEventListener('click',enviar);
 function enviar(){
   const err=document.getElementById('err'); err.classList.remove('show');
   if(!allFilled()){ err.textContent="Completá todos los campos y marcá al menos 3 franjas."; err.classList.add('show'); return; }
-  const avail={}; FRANJAS.forEach(f=>{ if(sel[f.id]) avail[f.id]=true; });
+  const avail={}; order.forEach(id=>{ avail[id]=true; });
   const rec={
     p1:(val('p1n')+' '+val('p1a')).trim(),
     p2:(val('p2n')+' '+val('p2a')).trim(),
@@ -177,6 +190,7 @@ function enviar(){
     phone2:val('tel2'),
     category:document.getElementById('categoria').value,
     avail:avail,
+    prioridad:order.slice(), // franjas en orden de preferencia
     ts:Date.now(),
     fecha:new Date().toISOString()
   };
@@ -185,13 +199,14 @@ function enviar(){
   fetch(DB_URL+"/torneos/inscripciones_"+encodeURIComponent(CODE)+".json",{
     method:"POST", body:JSON.stringify(rec)
   }).then(r=>{ if(!r.ok) throw new Error("http"); return r.json(); }).then(()=>{
-    // resumen
-    const labels=FRANJAS.filter(f=>sel[f.id]).map(f=>f.day+" "+f.label);
+    // resumen (en orden de prioridad)
+    const fmap={}; FRANJAS.forEach(f=>fmap[f.id]=f);
+    const labels=order.map((id,i)=>(i+1)+") "+fmap[id].day+" "+fmap[id].label);
     document.getElementById('resumen').innerHTML=
       '<b>Categoría:</b> '+esc(rec.category)+'<br>'+
       '<b>Pareja:</b> '+esc(rec.p1)+' y '+esc(rec.p2)+'<br>'+
       '<b>Teléfonos:</b> '+esc(rec.phone1)+' / '+esc(rec.phone2)+'<br>'+
-      '<b>Horarios:</b> '+esc(labels.join(' · '));
+      '<b>Horarios (prioridad):</b> '+esc(labels.join(' · '));
     document.getElementById('formWrap').style.display='none';
     document.getElementById('done').classList.add('show');
     window.scrollTo(0,0);

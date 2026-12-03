@@ -134,7 +134,12 @@ function render(){
               : '<span class="wa off">'+esc(ph.name)+': '+esc(ph.num)+'</span>';
           }).join('')+'</div>'
         : '<div style="font-size:13px;color:var(--gris);margin-bottom:10px">sin teléfono</div>';
-      const fr=FRORDER.filter(f=>r.avail&&r.avail[f]).map(f=>'<span class="fr"><span class="d">'+FRL[f][0]+'</span> '+FRL[f][1]+'</span>').join("");
+      // franjas en orden de prioridad si existe; si no, el orden por defecto
+      const ordenFr = (Array.isArray(r.prioridad)&&r.prioridad.length)
+        ? r.prioridad.filter(f=>FRL[f])
+        : FRORDER.filter(f=>r.avail&&r.avail[f]);
+      const conPri = Array.isArray(r.prioridad)&&r.prioridad.length;
+      const fr=ordenFr.map((f,i)=>'<span class="fr">'+(conPri?'<b style="color:var(--francia)">'+(i+1)+') </b>':'')+'<span class="d">'+FRL[f][0]+'</span> '+FRL[f][1]+'</span>').join("");
       const d=r.ts?new Date(r.ts):null;
       const fecha=d?(d.toLocaleDateString("es-UY")+" "+d.toLocaleTimeString("es-UY",{hour:"2-digit",minute:"2-digit"})):"";
       html+='<div class="card">'+
