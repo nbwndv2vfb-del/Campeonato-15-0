@@ -83,16 +83,14 @@ input,select{font-family:inherit;font-size:16px}
     <div class="field" style="margin-bottom:10px"><label>Nombre <span class="req">*</span></label><input id="p1n" placeholder="Nombre" autocomplete="off"></div>
     <div class="field" style="margin-bottom:10px"><label>Apellido <span class="req">*</span></label><input id="p1a" placeholder="Apellido" autocomplete="off"></div>
   </div>
+  <div class="field"><label>Teléfono Jugador 1 <span class="req">*</span></label><input id="tel1" type="tel" inputmode="tel" placeholder="Ej: 099 123 456" autocomplete="off"></div>
+
   <div class="sec-title">Jugador 2</div>
   <div class="two">
     <div class="field" style="margin-bottom:10px"><label>Nombre <span class="req">*</span></label><input id="p2n" placeholder="Nombre" autocomplete="off"></div>
     <div class="field" style="margin-bottom:10px"><label>Apellido <span class="req">*</span></label><input id="p2a" placeholder="Apellido" autocomplete="off"></div>
   </div>
-
-  <div class="field">
-    <label>Teléfono de contacto <span class="req">*</span></label>
-    <input id="tel" type="tel" inputmode="tel" placeholder="Ej: 099 123 456" autocomplete="off">
-  </div>
+  <div class="field"><label>Teléfono Jugador 2 <span class="req">*</span></label><input id="tel2" type="tel" inputmode="tel" placeholder="Ej: 099 123 456" autocomplete="off"></div>
 
   <div class="sec-title">¿En qué horarios pueden jugar?</div>
   <div class="sec-sub">Marcá al menos 3. Son franjas de 3 horas; dentro de esa franja les asignamos el horario exacto.</div>
@@ -155,11 +153,11 @@ function updateCount(){
 }
 function allFilled(){
   return document.getElementById('categoria').value &&
-    val('p1n')&&val('p1a')&&val('p2n')&&val('p2a')&&val('tel') && countSel()>=3;
+    val('p1n')&&val('p1a')&&val('p2n')&&val('p2a')&&val('tel1')&&val('tel2') && countSel()>=3;
 }
 function val(id){ return document.getElementById(id).value.trim(); }
 function validate(){ document.getElementById('enviar').disabled=!allFilled(); }
-['categoria','p1n','p1a','p2n','p2a','tel'].forEach(id=>{
+['categoria','p1n','p1a','p2n','p2a','tel1','tel2'].forEach(id=>{
   document.getElementById(id).addEventListener('input',validate);
   document.getElementById(id).addEventListener('change',validate);
 });
@@ -175,7 +173,8 @@ function enviar(){
   const rec={
     p1:(val('p1n')+' '+val('p1a')).trim(),
     p2:(val('p2n')+' '+val('p2a')).trim(),
-    phone:val('tel'),
+    phone1:val('tel1'),
+    phone2:val('tel2'),
     category:document.getElementById('categoria').value,
     avail:avail,
     ts:Date.now(),
@@ -191,7 +190,7 @@ function enviar(){
     document.getElementById('resumen').innerHTML=
       '<b>Categoría:</b> '+esc(rec.category)+'<br>'+
       '<b>Pareja:</b> '+esc(rec.p1)+' y '+esc(rec.p2)+'<br>'+
-      '<b>Teléfono:</b> '+esc(rec.phone)+'<br>'+
+      '<b>Teléfonos:</b> '+esc(rec.phone1)+' / '+esc(rec.phone2)+'<br>'+
       '<b>Horarios:</b> '+esc(labels.join(' · '));
     document.getElementById('formWrap').style.display='none';
     document.getElementById('done').classList.add('show');
