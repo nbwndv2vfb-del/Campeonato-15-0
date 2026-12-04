@@ -142,6 +142,9 @@ input,select{font-family:inherit;font-size:16px}
   font-weight:700;font-size:13px;white-space:nowrap;
 }
 .catchip.active{background:var(--francia);color:#fff;border-color:var(--francia)}
+.fx-sec-ttl{font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:var(--francia-osc);margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.fx-sec-ttl::after{content:"";flex:1;height:1.5px;background:var(--linea)}
+.fx-sec-ttl:first-child{margin-top:4px}
 
 /* ===== GRUPOS ===== */
 .group-card{
@@ -459,19 +462,12 @@ input,select{font-family:inherit;font-size:16px}
     <div id="catContent"></div>
   </div>
 
-  <!-- HORARIOS -->
-  <div class="view" id="view-horarios">
-    <h2 class="view-title">Horarios y canchas</h2>
-    <div class="view-desc">Todo lo que se juega, por día y hora.</div>
-    <div id="horariosContent"></div>
-  </div>
-
-  <!-- CRUCES -->
-  <div class="view" id="view-cruces">
-    <h2 class="view-title">Cruces del domingo</h2>
-    <div class="view-desc">Clasificados y llave eliminatoria.</div>
-    <div class="catbar" id="cruceBar"></div>
-    <div id="crucesContent"></div>
+  <!-- FIXTURE -->
+  <div class="view" id="view-fixture">
+    <h2 class="view-title">Fixture</h2>
+    <div class="view-desc">Grupos, posiciones y el camino hasta la final. Se actualiza solo.</div>
+    <div class="catbar" id="fixtureBar"></div>
+    <div id="fixtureContent"></div>
   </div>
 
   <div class="updated" id="updated"></div>
@@ -479,8 +475,7 @@ input,select{font-family:inherit;font-size:16px}
   <div class="tabbar">
     <button class="tab active" data-v="inicio" onclick="go('inicio')"><span class="ti">🏠</span>Inicio</button>
     <button class="tab" data-v="categoria" onclick="go('categoria')"><span class="ti">🎾</span>Categorías</button>
-    <button class="tab" data-v="horarios" onclick="go('horarios')"><span class="ti">🕐</span>Horarios</button>
-    <button class="tab" data-v="cruces" onclick="go('cruces')"><span class="ti">🏆</span>Cruces</button>
+    <button class="tab" data-v="fixture" onclick="go('fixture')"><span class="ti">📋</span>Fixture</button>
   </div>
 </div>
 
@@ -685,7 +680,7 @@ function roundNames(S){
   return map[S]||["Ronda 1","Final"];
 }
 
-function esc(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function esc(s){return (s==null?"":String(s)).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 function collectSlots(){
   const slots=[];
@@ -707,7 +702,7 @@ function collectSlots(){
 }
 /* ===== Estado (solo lectura) ===== */
 let state={logo:null,categories:[],inscripcion:[],bracket:{}};
-let currentCat=null, currentCruce=null, salaCode=null;
+let currentCat=null, currentCruce=null, currentFixture=null, salaCode=null;
 </script>
 <script>
 /* ===== Navegación y helpers ===== */
@@ -729,10 +724,9 @@ function applyLogo(){
 function renderView(v){
   if(v==="inicio")renderInicio();
   else if(v==="categoria")renderCategoria();
-  else if(v==="horarios")renderHorarios();
-  else if(v==="cruces")renderCruces();
+  else if(v==="fixture")renderFixture();
 }
-function renderAll(){ applyLogo(); renderInicio(); renderCategoria(); renderHorarios(); renderCruces(); stampUpdated(); }
+function renderAll(){ applyLogo(); renderInicio(); renderCategoria(); renderFixture(); stampUpdated(); }
 
 /* ===== INICIO: grid de categorías + buscador ===== */
 function renderInicio(){
@@ -952,28 +946,30 @@ function renderHorarios(){
 }
 
 /* ===== CRUCES (solo lectura) ===== */
-function renderCruces(){
-  const bar=document.getElementById("cruceBar");
+function renderFixture(){
+  const bar=document.getElementById("fixtureBar");
   const cats=state.categories.filter(c=>c.groups.length>0);
-  if(!currentCruce || !cats.find(c=>c.id===currentCruce)) currentCruce=cats.length?cats[0].id:null;
+  if(!currentFixture || !cats.find(c=>c.id===currentFixture)) currentFixture=cats.length?cats[0].id:null;
   bar.innerHTML="";
   cats.forEach(cat=>{
     const chip=document.createElement("button");
-    chip.className="catchip"+(cat.id===currentCruce?" active":"");
+    chip.className="catchip"+(cat.id===currentFixture?" active":"");
     chip.textContent=cat.name;
-    chip.onclick=()=>{currentCruce=cat.id;renderCruces();};
+    chip.onclick=()=>{currentFixture=cat.id;renderFixture();};
     bar.appendChild(chip);
   });
-  const cont=document.getElementById("crucesContent");
-  const cat=catById(currentCruce);
-  if(!cat){ cont.innerHTML='<div class="empty-state"><div class="ic">🏆</div><p>No hay categorías cargadas.</p></div>'; return; }
+  const cont=document.getElementById("fixtureContent");
+  const cat=catById(currentFixture);
+  if(!cat){ cont.innerHTML='<div class="empty-state"><div class="ic">📋</div><p>Todavía no hay categorías cargadas.</p></div>'; return; }
+  // ---- Grupos y posiciones ----
+  let html='<div class="fx-sec-ttl">🎾 Grupos y posiciones</div>';
+  cat.groups.forEach((g,gi)=>{ html+=fxGroupCard(g,gi); });
+  // ---- Camino a la final ----
+  html+='<div class="fx-sec-ttl">🏆 Camino a la final</div>';
   const rank=categoryRanking(cat);
   const playedGroups=cat.groups.filter(groupComplete).length;
-  let html='<div class="bracket-info">Pasan las <b>2 primeras de cada grupo</b>. <b>'+playedGroups+'/'+cat.groups.length+'</b> grupos completos.</div>';
-  html+='<h3 style="font-size:15px;color:var(--francia-osc);margin:0 0 10px">Clasificados</h3>';
-  if(rank.all.length===0){
-    html+='<div class="mini-note" style="margin-bottom:16px">Todavía no hay clasificados (faltan resultados).</div>';
-  }else{
+  html+='<div class="bracket-info">Pasan las <b>2 primeras de cada grupo</b>. <b>'+playedGroups+'/'+cat.groups.length+'</b> grupos completos.</div>';
+  if(rank.all.length){
     const C=rank.all.length,S=nextPow2(C),byes=S-C;
     html+='<div class="rank-list">';
     rank.all.forEach((t,i)=>{
@@ -985,9 +981,17 @@ function renderCruces(){
     });
     html+='</div>';
   }
-  if(state.bracket[currentCruce]) html+=roBracket(currentCruce);
-  else html+='<div class="mini-note">La llave se muestra acá cuando la organización la arma.</div>';
+  if(state.bracket[currentFixture]) html+=roBracket(currentFixture);
+  else html+='<div class="mini-note">Los cruces del domingo aparecen acá cuando termine la fase de grupos de esta categoría.</div>';
   cont.innerHTML=html;
+}
+// Tarjeta de grupo para el Fixture: encabezado + tabla de posiciones (sin la lista de partidos)
+function fxGroupCard(g,gi){
+  const hrs=g.matches.map(m=>m.hour).filter(h=>h!==null&&h!==undefined);
+  const hlabel=hrs.length?(Math.min(...hrs)+'–'+(Math.max(...hrs)+1)+' hs'):'';
+  const sub=[esc(g.day||''),hlabel,esc(g.venue||'')+' · Cancha '+g.court].filter(Boolean).join(' · ');
+  return '<div class="group-card"><div class="group-head"><span class="gname">Grupo '+(gi+1)+'</span>'+
+    '<div class="gmeta"><span>'+sub+'</span></div></div>'+roStandings(g)+'</div>';
 }
 function teamWinner(br,ri,mi,match){
   const w=br.winners[ri+"-"+mi];
